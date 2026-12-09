@@ -60,7 +60,7 @@ class MlpModel:
         self.lo, self.hi = lo - (hi - lo), hi + (hi - lo)  # generous: catches unit mix-ups, not outliers
 
     def scores(self, x: Array) -> Array:
-        h = (np.atleast_2d(x) - self.mean) / self.std
+        h = (np.atleast_2d(x).astype(np.float64) - self.mean) / self.std  # float64: same scores on x86 and ARM
         for w, b in zip(self.weights[:-1], self.biases[:-1], strict=True):
             h = np.maximum(h @ w.T + b, 0.0)
         logits = h @ self.weights[-1].T + self.biases[-1]

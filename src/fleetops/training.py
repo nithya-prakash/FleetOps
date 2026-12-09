@@ -52,7 +52,7 @@ def _prf(y: NDArray[np.int64], pred: NDArray[np.bool_]) -> tuple[float, float, f
     return precision, recall, f1
 
 
-def _roc_auc(y: NDArray[np.int64], s: NDArray[np.float32]) -> float:
+def _roc_auc(y: NDArray[np.int64], s: NDArray[np.floating]) -> float:
     pos, neg = s[y == 1], s[y == 0]
     ranks = np.argsort(np.argsort(np.concatenate([pos, neg]))) + 1
     return float((ranks[: len(pos)].sum() - len(pos) * (len(pos) + 1) / 2) / (len(pos) * len(neg)))
@@ -71,14 +71,15 @@ def train_model(params: TrainParams) -> TrainingResult:
     if params.n_samples < len(x64):
         keep = np.random.RandomState(params.seed).choice(len(x64), size=params.n_samples, replace=False)
         x64, y_all = x64[keep], y_all[keep]
-    x_all = x64.astype(np.float32)
+    # float64 throughout: float32 sums round differently on x86 and ARM, which gave a different model in CI
+    x_all = x64
     perm = np.random.default_rng(params.seed).permutation(len(x_all))
     n_train, n_val = int(0.7 * len(x_all)), int(0.15 * len(x_all))
     tr, va, te = np.split(perm, [n_train, n_train + n_val])
     mean = x_all[tr].mean(axis=0)
     std = np.maximum(x_all[tr].std(axis=0), 1e-6)
 
-    def norm(a: Array) -> torch.Tensor:
+    def norm(a: NDArray[np.float64]) -> torch.Tensor:
         return torch.from_numpy((a - mean) / std)
 
     layers: list[nn.Module] = []
@@ -86,11 +87,11 @@ def train_model(params: TrainParams) -> TrainingResult:
     for h in params.hidden_sizes:
         layers += [nn.Linear(prev, h), nn.ReLU()]
         prev = h
-    net = nn.Sequential(*layers, nn.Linear(prev, 1))
-    pos_weight = torch.tensor([(1 - y_all[tr].mean()) / max(y_all[tr].mean(), 1e-6)], dtype=torch.float32)
+    net = nn.Sequential(*layers, nn.Linear(prev, 1)).double()
+    pos_weight = torch.tensor([(1 - y_all[tr].mean()) / max(y_all[tr].mean(), 1e-6)], dtype=torch.float64)
     loss_fn = nn.BCEWithLogitsLoss(pos_weight=pos_weight)
     opt = torch.optim.Adam(net.parameters(), lr=params.learning_rate)
-    x_tr, y_tr = norm(x_all[tr]), torch.from_numpy(y_all[tr]).float().unsqueeze(1)
+    x_tr, y_tr = norm(x_all[tr]), torch.from_numpy(y_all[tr]).double().unsqueeze(1)
     gen = torch.Generator().manual_seed(params.seed)
     for _ in range(params.epochs):
         net.train()
@@ -102,7 +103,7 @@ def train_model(params: TrainParams) -> TrainingResult:
             opt.step()
     net.eval()
 
-    def scores(idx: NDArray[np.int64]) -> NDArray[np.float32]:
+    def scores(idx: NDArray[np.int64]) -> NDArray[np.float64]:
         with torch.no_grad():
             return torch.sigmoid(net(norm(x_all[idx]))).numpy()[:, 0]
 
@@ -125,7 +126,7 @@ def train_model(params: TrainParams) -> TrainingResult:
         threshold=threshold,
     )
     bench, evaluation = run_benchmark(MlpModel(meta, tensors))
-    reference = build_reference(FEATURES, x_all[tr].astype(np.float64))
+    reference = build_reference(FEATURES, x_all[tr])
     return TrainingResult(tensors, meta, {**metrics, **bench}, evaluation, reference)
 
 
