@@ -1,4 +1,4 @@
-"""Rebuilds src/fleetops/training/resources/hydraulic_cycles.csv from the original UCI download.
+"""Rebuilds src/fleetops/resources/hydraulic_cycles.csv from the original UCI download.
 
     python scripts/prepare_hydraulic_data.py [--zip path/to/zip]
 
@@ -26,7 +26,7 @@ import numpy as np
 
 URL = "https://archive.ics.uci.edu/static/public/447/condition+monitoring+of+hydraulic+systems.zip"
 SHA256 = "24128aad2ee45eea7e6b63ebbd9992cdf25d0483a2cebefbfc13bc69079af1f2"
-OUT = Path(__file__).resolve().parent.parent / "src/fleetops/training/resources/hydraulic_cycles.csv"
+OUT = Path(__file__).resolve().parent.parent / "src/fleetops/resources/hydraulic_cycles.csv"
 
 SENSORS = {
     "pressure_bar": "PS1.txt",
@@ -46,7 +46,7 @@ def main() -> int:
         data = args.zip.read_bytes()
     else:
         request = urllib.request.Request(URL, headers={"User-Agent": "Mozilla/5.0"})
-        with urllib.request.urlopen(request, timeout=300) as response:  # noqa: S310 (fixed https URL)
+        with urllib.request.urlopen(request, timeout=300) as response:
             data = response.read()
     digest = hashlib.sha256(data).hexdigest()
     if digest != SHA256:

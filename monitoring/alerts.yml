@@ -1,0 +1,21 @@
+groups:
+  - name: fleetops
+    rules:
+      - alert: RolloutRolledBack
+        expr: increase(fleetops_rollbacks_total[15m]) > 0
+        labels: {severity: warning}
+        annotations: {summary: "A model rollout was rolled back ({{ $labels.trigger }})"}
+      - alert: EdgeAgentDown
+        expr: up{job="edge"} == 0
+        for: 1m
+        labels: {severity: warning}
+        annotations: {summary: "{{ $labels.instance }} is not answering"}
+      - alert: InputDrift
+        expr: fleetops_drift_psi > 0.25
+        labels: {severity: info}
+        annotations: {summary: "{{ $labels.device }} inputs drifted on {{ $labels.feature }} (PSI {{ $value }})"}
+      - alert: EdgeInferenceErrors
+        expr: sum by (device) (rate(fleetops_edge_inferences_total{result="error"}[5m])) > 0
+        for: 2m
+        labels: {severity: warning}
+        annotations: {summary: "{{ $labels.device }} is failing inferences"}
