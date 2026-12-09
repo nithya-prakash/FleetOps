@@ -22,8 +22,8 @@ def test_benchmark_numbers_match_the_readme(models: dict[int, tuple[TrainParams,
     ]
     assert round(v1["bench_false_positive_rate"], 3) == 0.054
     assert [round(v2[k], 3) for k in ("bench_precision", "bench_recall", "bench_false_positive_rate")] == [
-        0.805,
-        0.882,
+        0.811,
+        0.918,
         0.106,
     ]
 

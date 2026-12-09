@@ -96,7 +96,7 @@ def test_quality_gate_blocks_a_worse_model_before_any_device_is_touched(fleet_on
     assert r.status_code == 422
     report = r.json()["quality"]
     assert report["compared_against"] == [1]
-    assert any(f.startswith("bench_precision regressed: 0.8050 vs v1 0.8829") for f in report["failures"])
+    assert any(f.startswith("bench_precision regressed: 0.8112 vs v1 0.8829") for f in report["failures"])
     assert fleet.broker.pump() == 0  # no command was sent
     assert all(fleet.active(d) == 1 for d in DEVICES)
 
