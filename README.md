@@ -22,7 +22,7 @@ Deploy, monitor and roll back ML models on a fleet of edge devices: canary rollo
 [    0s] training v1 (seed 1) on the hydraulic rig recordings
          anomaly-detector:1 on the 662-cycle benchmark: precision 0.88, recall 0.82, F1 0.85, false alarms 0.054
 [    2s] training v2 (seed 2) on the hydraulic rig recordings
-         anomaly-detector:2 on the 662-cycle benchmark: precision 0.80, recall 0.88, F1 0.84, false alarms 0.106
+         anomaly-detector:2 on the 662-cycle benchmark: precision 0.81, recall 0.92, F1 0.86, false alarms 0.106
          edge-01, edge-02 and edge-03 online
 [    2s] rolling out v1: canary edge-01 first, then the rest
          edge-01  batch 0  ACTIVE
@@ -37,34 +37,34 @@ Deploy, monitor and roll back ML models on a fleet of edge devices: canary rollo
          edge-03  batch 1  CANCELLED
          => ROLLED_BACK: edge-01: health check failed: inference error rate 100% > 5%
          active versions: {'edge-01': 1, 'edge-02': 1, 'edge-03': 1}
-         07:38:25  deployment.created                anomaly-detector:2 to line-a, batches [['edge-01'], ['edge-02', 'edge-03']]
-         07:38:25  target.active            edge-01
-         07:38:28  target.failed            edge-01  health check failed: inference error rate 100% > 5%
-         07:38:28  deployment.rolling_back           edge-01: health check failed: inference error rate 100% > 5%
-         07:38:28  target.cancelled         edge-02  rollout stopped before this device
-         07:38:28  target.rolled_back       edge-01  back on anomaly-detector:1
-         07:38:28  deployment.rolled_back            edge-01: health check failed: inference error rate 100% > 5%
-[   18s] v2 vs the running v1, strict policy: precision may drop 0.02 at most, false alarms may not rise
+         08:13:54  deployment.created                anomaly-detector:2 to line-a, batches [['edge-01'], ['edge-02', 'edge-03']]
+         08:13:55  target.active            edge-01
+         08:13:56  target.failed            edge-01  health check failed: inference error rate 100% > 5%
+         08:13:56  deployment.rolling_back           edge-01: health check failed: inference error rate 100% > 5%
+         08:13:56  target.cancelled         edge-02  rollout stopped before this device
+         08:13:56  target.rolled_back       edge-01  back on anomaly-detector:1
+         08:13:56  deployment.rolled_back            edge-01: health check failed: inference error rate 100% > 5%
+[   17s] v2 vs the running v1, strict policy: precision may drop 0.02 at most, false alarms may not rise
          HTTP 422
-         blocked: bench_precision regressed: 0.8050 vs v1 0.8829 (limit 0.8629)
+         blocked: bench_precision regressed: 0.8112 vs v1 0.8829 (limit 0.8629)
          blocked: bench_false_positive_rate regressed: 0.1063 vs v1 0.0543 (limit 0.0543)
          no device touched: {'edge-01': 1, 'edge-02': 1, 'edge-03': 1}
-[   18s] v2 under a relaxed policy (more false alarms accepted for more recall): canary, then 50% batches
+[   17s] v2 under a relaxed policy (more false alarms accepted for more recall): canary, then 50% batches
          edge-01  batch 0  ACTIVE
          edge-02  batch 1  ACTIVE
          edge-03  batch 1  ACTIVE
          => COMPLETED: all batches healthy
          gate passed against v1; active versions: {'edge-01': 2, 'edge-02': 2, 'edge-03': 2}
-[   31s] cutting edge-02's network
+[   29s] cutting edge-02's network
          control plane: edge-02 offline (no heartbeat)
-         edge-02 still predicts locally: score 0.028, anomaly=False, on anomaly-detector:2
-         results buffered while offline: 127
+         edge-02 still predicts locally: score 0.018, anomaly=False, on anomaly-detector:2
+         results buffered while offline: 125
          edge-02 online again, buffer delivered
-[   84s] drift check: each device's recent inputs vs the training data of the model it runs
-         edge-01: OK    326 samples  no feature flagged  live precision 0.77, recall 1.00
-         edge-02: OK    299 samples  no feature flagged  live precision 0.72, recall 0.87
-         edge-03: ALERT 298 samples  pressure_bar PSI 3.08, temperature_c PSI 4.05, flow_l_min PSI 1.75, vibration_mm_s PSI 3.55, motor_power_w PSI 2.69  live precision 0.71, recall 1.00
-[   84s] control-plane metrics (scraped by Prometheus)
+[   95s] drift check: each device's recent inputs vs the training data of the model it runs
+         edge-01: OK    384 samples  no feature flagged  live precision 0.79, recall 0.88
+         edge-02: OK    357 samples  no feature flagged  live precision 0.68, recall 1.00
+         edge-03: ALERT 357 samples  pressure_bar PSI 3.03, temperature_c PSI 4.02, flow_l_min PSI 1.91, vibration_mm_s PSI 3.56, motor_power_w PSI 3.58  live precision 0.73, recall 0.92
+[   95s] control-plane metrics (scraped by Prometheus)
          fleetops_rollbacks_total{trigger="automatic"} 1.0
          fleetops_deployments_finished_total{state="COMPLETED"} 2.0
          fleetops_deployments_finished_total{state="ROLLED_BACK"} 1.0
@@ -72,18 +72,18 @@ Deploy, monitor and roll back ML models on a fleet of edge devices: canary rollo
 ```
 
 ## Results
-The model is trained and benchmarked on **real recordings** from a lab hydraulic test rig ([UCI, CC BY 4.0](#data)). The devices, network and faults are simulated. Measured on one Apple M4 laptop with Docker Desktop.
+The model is trained and benchmarked on **real recordings** from a lab hydraulic test rig ([UCI, CC BY 4.0](#data)). The devices, network and faults are simulated. Measured on one Apple M4 laptop with Docker Desktop; training runs in float64, so CI on x86 Linux gets the same benchmark numbers.
 
 | What | Result | Reproduce |
 |---|---|---|
 | Tests | 24 pass: rollout, rollback, gate, edge, drift and API in-process, plus 2 against a real Mosquitto with the project's ACL | `make test`, `make test-mqtt` |
 | Anomaly model v1 | precision 0.88, recall 0.82, F1 0.85, ROC-AUC 0.95, false-positive rate 0.054 on 662 held-out rig cycles (33% faulty) | `tests/test_model.py`, `make demo` |
-| Anomaly model v2 | precision 0.80, recall 0.88, F1 0.84, false-positive rate 0.106 on the same cycles | same |
-| Quality gate | a strict policy blocks v2 (precision 0.078 lower, false alarms up); a relaxed one lets it through | `make demo` (gate step) |
-| Canary failure | fault injected on edge-01: the v2 canary failed its health check (100% inference errors) and was back on v1 3 s after activation; edge-02 and edge-03 never received v2 | `make demo` (failure step) |
+| Anomaly model v2 | precision 0.81, recall 0.92, F1 0.86, ROC-AUC 0.98, false-positive rate 0.106 on the same cycles | same |
+| Quality gate | a strict policy blocks v2 (precision 0.072 lower, false alarms doubled); a relaxed one lets it through | `make demo` (gate step) |
+| Canary failure | fault injected on edge-01: the v2 canary failed its health check (100% inference errors) and was back on v1 about 1 s after activation; edge-02 and edge-03 never received v2 | `make demo` (failure step) |
 | Rollout to 3 devices | canary, then the other two: about 13 s from request to COMPLETED, most of it the 5 s health window per batch | `make demo` |
-| Network outage | edge-02 kept predicting without MQTT; 127 results were buffered and delivered after reconnecting | `make demo` (offline step) |
-| Drift | edge-03 (failing cooler): ALERT on all five sensors, PSI 1.75 to 4.05; edge-01 and edge-02: OK | `make demo` (drift step), `tests/test_drift.py` |
+| Network outage | edge-02 kept predicting without MQTT; 125 results were buffered and delivered after reconnecting | `make demo` (offline step) |
+| Drift | edge-03 (failing cooler): ALERT on all five sensors, PSI 1.91 to 4.02; edge-01 and edge-02: OK | `make demo` (drift step), `tests/test_drift.py` |
 
 ## Honest reading
 The detector is a small MLP on five sensor means from one lab rig. The point of the project is the rollout, rollback and monitoring around it, not the detector. "Anomaly" means a severe pump leak or a valve close to total failure, applied on purpose in the experiment, so the fault rate and the scores say nothing about a real production line. v2 catches more faults than v1 but raises twice as many false alarms, which is the trade-off the quality gate makes visible. Everything ran on one laptop with simulated devices; nothing ran on real edge hardware.
