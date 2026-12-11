@@ -48,6 +48,12 @@ logger = logging.getLogger(__name__)
 COMMANDS = Counter("fleetops_commands", "Commands sent to devices", ["type"])
 ROLLBACKS = Counter("fleetops_rollbacks", "Rollbacks started", ["trigger"])
 FINISHED = Counter("fleetops_deployments_finished", "Deployments that reached a final state", ["state"])
+# Start each label at 0. A series that first appears at 1 has no increase() in Prometheus,
+# so the RolloutRolledBack alert would never fire for the first rollback.
+for _trigger in ("automatic", "manual"):
+    ROLLBACKS.labels(_trigger)
+for _state in ("COMPLETED", "ROLLED_BACK", "FAILED"):
+    FINISHED.labels(_state)
 
 IN_FLIGHT = ("IN_PROGRESS", "ROLLING_BACK")
 EARLY_FAIL_MIN_SAMPLES = 5  # below this many inferences, error rates are too noisy to fail on

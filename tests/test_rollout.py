@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from conftest import DEVICES, Fleet
 
-from fleetops.engine import plan_batches
+from fleetops.engine import ROLLBACKS, plan_batches
 from fleetops.messages import RolloutStrategy
 
 
@@ -126,3 +126,9 @@ def test_one_rollout_per_group_at_a_time(fleet: Fleet) -> None:
         "/api/v1/deployments", json={"model_name": "anomaly-detector", "model_version": 2, "group": "line-a"}
     )
     assert r.status_code == 409
+
+
+def test_rollback_counter_exists_before_the_first_rollback() -> None:
+    # The RolloutRolledBack alert uses increase(), which needs the series to start at 0.
+    triggers = {s.labels["trigger"] for m in ROLLBACKS.collect() for s in m.samples}
+    assert {"automatic", "manual"} <= triggers
