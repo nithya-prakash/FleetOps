@@ -17,9 +17,9 @@ Deploy, monitor and roll back ML models on a fleet of edge devices: canary rollo
 ## Demo
 `make demo` against the Compose stack (Mosquitto, control plane, three edge agents, Prometheus). Shortened output of one real run on a laptop; the devices are simulated containers replaying real sensor recordings.
 
-![Prometheus in the browser during make demo: inferences per device and model version through the v1 rollout, the failed v2 canary and its rollback, then edge-02's offline buffer filling and draining, and the RolloutRolledBack and InputDrift alerts firing](docs/demo.gif)
+![Prometheus in the browser while make demo runs, in real time: inferences per device and model version through the v1 rollout, the failed v2 canary and its rollback and the v2 rollout; edge-02's offline buffer filling and draining; v2 traffic on all three devices; drift per device with edge-03 far above the others; the RolloutRolledBack and InputDrift alerts firing](docs/demo.gif)
 
-Prometheus in Chrome while `make demo` runs against this version, at 2x speed. The bar at the bottom shows the current `make demo` step; it was added for the recording and is not part of Prometheus. The buffered-result count and the drift numbers change a little from run to run with timing, so they differ slightly from the text below.
+Prometheus in Chrome while `make demo` runs against this version, in real time with no cuts or speed-up; the queries are typed as the demo goes. The strip at the bottom shows `make demo`'s output as it prints; it was added for the recording and is not part of Prometheus. The buffered-result count and the drift numbers change a little from run to run with timing, so they differ slightly from the text below.
 
 ```
 [    0s] registering edge-01..03 in group line-a
