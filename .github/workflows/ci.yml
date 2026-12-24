@@ -27,3 +27,15 @@ jobs:
         env:
           FLEETOPS_TEST_MQTT_HOST: 127.0.0.1
           FLEETOPS_TEST_MQTT_PORT: "11883"
+
+  go:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults: {run: {working-directory: cli}}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1          # v7.0.1
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5          # v7.1.0
+        with: {go-version-file: cli/go.mod, cache: false}  # standard library only: nothing to cache
+      - run: test -z "$(gofmt -l .)" || { gofmt -l .; exit 1; }
+      - run: go vet ./...
+      - run: go test -race -count=1 ./...
