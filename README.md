@@ -80,12 +80,13 @@ The model is trained and benchmarked on **real recordings** from a lab hydraulic
 
 | What | Result | Reproduce |
 |---|---|---|
-| Tests | 24 pass: rollout, rollback, gate, edge, drift and API in-process, plus 2 against a real Mosquitto with the project's ACL | `make test`, `make test-mqtt` |
+| Tests | 11 Go tests for `fleetstat`; 24 Python tests pass: rollout, rollback, gate, edge, drift and API in-process, plus 2 against a real Mosquitto with the project's ACL | `make test`, `make test-mqtt` |
 | Anomaly model v1 | precision 0.88, recall 0.82, F1 0.85, ROC-AUC 0.95, false-positive rate 0.054 on 662 held-out rig cycles (33% faulty) | `tests/test_model.py`, `make demo` |
 | Anomaly model v2 | precision 0.81, recall 0.92, F1 0.86, ROC-AUC 0.98, false-positive rate 0.106 on the same cycles | same |
 | Quality gate | a strict policy blocks v2 (precision 0.072 lower, false alarms doubled); a relaxed one lets it through | `make demo` (gate step) |
 | Canary failure | fault injected on edge-01: the v2 canary failed its health check (100% inference errors) and was back on v1 about 1 s after activation; edge-02 and edge-03 never received v2 | `make demo` (failure step) |
 | Rollout to 3 devices | canary, then the other two: about 13 s from request to COMPLETED, most of it the 5 s health window per batch | `make demo` |
+| `fleetstat` (Go) against the stack during `make demo` | followed all three rollouts with `--wait`: exit 0 for both completed ones, exit 1 with the health-check reason for the rolled-back canary; `devices` showed edge-02 offline during the cut (exit 1) and all online after | [cli/README.md](cli/README.md) |
 | Network outage | edge-02 kept predicting without MQTT; 125 results were buffered and delivered after reconnecting | `make demo` (offline step) |
 | Drift | edge-03 (failing cooler): ALERT on all five sensors, PSI 1.91 to 4.02; edge-01 and edge-02: OK | `make demo` (drift step), `tests/test_drift.py` |
 
@@ -98,6 +99,7 @@ make init   # venv from uv.lock, .env from .env.example, broker logins and devic
 make up     # Mosquitto, control plane, edge-01..03, Prometheus
 make demo   # the whole lifecycle; API docs at http://localhost:18000/docs, Prometheus at :19090
 make test   # tests (make test-mqtt also runs the real-broker ones)
+cd cli && go build -o fleetstat . && FLEETOPS_API_KEY=... ./fleetstat rollout --wait   # see cli/README.md
 ```
 | Variable | Purpose |
 |---|---|
@@ -125,6 +127,7 @@ flowchart LR
 | `src/fleetops/bus.py` | MQTT client (paho) and an in-memory broker for tests |
 | `src/fleetops/training.py`, `hydraulic.py` | PyTorch training and the fixed benchmark; loading the rig data |
 | `src/fleetops/quality.py`, `drift.py` | quality gate; PSI and chi-square drift statistics |
+| `cli/` | `fleetstat`: a read-only Go command-line tool for rollout status and device health, with exit codes for scripts |
 | `src/fleetops/modelfile.py`, `db.py` | safetensors model bundle run with NumPy; SQLite tables |
 
 **How a rollout works.** Each device in a rollout goes `PENDING → DISTRIBUTING → STAGED → ACTIVE` and is marked verified once its statistics pass the health criteria. `DEPLOY` makes the device download the model, check its SHA-256 and a test prediction, and stage it while the old model keeps serving; `ACTIVATE` switches over. All state is in SQLite and the engine runs every second, so it continues after a restart. Unanswered commands are resent, and a lost acknowledgement is recovered from the next heartbeat. On failure, activated devices get `ROLLBACK` to their previous model, staged ones get `ABORT`, and the rest are cancelled.
