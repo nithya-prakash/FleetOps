@@ -80,7 +80,7 @@ The model is trained and benchmarked on **real recordings** from a lab hydraulic
 
 | What | Result | Reproduce |
 |---|---|---|
-| Tests | 11 Go tests for `fleetstat`; 24 Python tests pass: rollout, rollback, gate, edge, drift and API in-process, plus 2 against a real Mosquitto with the project's ACL | `make test`, `make test-mqtt` |
+| Tests | 11 Go tests for `fleetstat`; 25 Python tests: 23 pass in-process (rollout, rollback, gate, edge, drift and API), plus 2 that need a real Mosquitto with the project's ACL (`make test-mqtt`) | `make test`, `make test-mqtt` |
 | Anomaly model v1 | precision 0.88, recall 0.82, F1 0.85, ROC-AUC 0.95, false-positive rate 0.054 on 662 held-out rig cycles (33% faulty) | `tests/test_model.py`, `make demo` |
 | Anomaly model v2 | precision 0.81, recall 0.92, F1 0.86, ROC-AUC 0.98, false-positive rate 0.106 on the same cycles | same |
 | Quality gate | a strict policy blocks v2 (precision 0.072 lower, false alarms doubled); a relaxed one lets it through | `make demo` (gate step) |
